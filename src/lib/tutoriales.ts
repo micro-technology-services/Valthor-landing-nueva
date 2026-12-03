@@ -26,7 +26,7 @@ const env = (name: string): string | undefined => {
  * VALTHOR_WHATSAPP_NUMBER in Vercel. Until then it falls back to the sales
  * number used by the rest of the site, so the button never points nowhere.
  */
-export const VALTHOR_WHATSAPP_NUMBER = (env('VALTHOR_WHATSAPP_NUMBER') ?? '5491131381205').replace(/\D/g, '');
+export const VALTHOR_WHATSAPP_NUMBER = (env('VALTHOR_WHATSAPP_NUMBER') ?? '5491164489282').replace(/\D/g, '');
 
 /** Endpoint that receives the unlock form (name, email, tutorialSlug, source). Empty = not configured. */
 export const LEAD_WEBHOOK_URL = env('LEAD_WEBHOOK_URL') ?? '';
