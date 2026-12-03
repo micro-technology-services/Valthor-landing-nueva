@@ -1,10 +1,13 @@
 ---
 import { getSite } from '../lib/content';
+import { whatsappHref } from '../lib/whatsapp';
 const { cta } = await getSite();
+// Valthor campaign link when PUBLIC_WA_LINK_FLOATING or PUBLIC_WA_LINK_DEFAULT is set; wa.me otherwise.
+const href = whatsappHref('floating', cta.whatsapp.href);
 ---
 
 <a
-  href={cta.whatsapp.href}
+  href={href}
   class="wa-fab"
   aria-label={cta.whatsapp.label}
   data-track="whatsapp_click"

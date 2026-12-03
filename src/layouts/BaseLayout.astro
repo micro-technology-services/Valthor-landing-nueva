@@ -36,6 +36,8 @@ const graph = { '@context': 'https://schema.org', '@graph': [organization, found
 // Google Search Console verification code (Vercel env var). Nothing is
 // rendered when it is empty.
 const gscVerification = import.meta.env.PUBLIC_GSC_VERIFICATION?.trim();
+// Bing Webmaster Tools verification code (msvalidate.01), same idea.
+const bingVerification = import.meta.env.PUBLIC_BING_VERIFICATION?.trim();
 ---
 
 <!doctype html>
@@ -64,6 +66,7 @@ const gscVerification = import.meta.env.PUBLIC_GSC_VERIFICATION?.trim();
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={ogImageAlt} />
     {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />

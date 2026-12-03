@@ -199,8 +199,17 @@ for (const file of files) {
   const header = html.match(/<header class="site-header"[\s\S]*?<\/header>/)?.[0] ?? '';
   const hero = html.match(/<section class="(?:hero|page-hero)"[\s\S]*?<\/section>/)?.[0] ?? '';
   if (/calendar\.google\.com/.test(header + hero)) fail(page, 'booking link in header or hero');
-  if (!html.includes('https://wa.me/5491131381205')) fail(page, 'missing WhatsApp button');
-  if (!html.includes("gtag('config', 'AW-18428663865')")) fail(page, 'missing Google Ads tag');
+  // The floating button points to wa.me or, with PUBLIC_WA_LINK_*, to the Valthor campaign link.
+  if (!/<a href="(https:\/\/wa\.me\/5491131381205|https:\/\/platform\.valthor\.app\/c\/[A-Z0-9]{6})" class="wa-fab"/.test(html)) {
+    fail(page, 'missing WhatsApp button');
+  }
+  // Legacy mode: the Google Ads tag. GTM mode (PUBLIC_GTM_ID): the container loader and no hardcoded tags.
+  const gtmMode = html.includes('googletagmanager.com/gtm.js');
+  if (gtmMode) {
+    if (/AW-18428663865|fbevents\.js/.test(html)) fail(page, 'GTM mode with hardcoded Google Ads or Meta Pixel code');
+  } else if (!html.includes("gtag('config', 'AW-18428663865')")) {
+    fail(page, 'missing Google Ads tag');
+  }
 
   // Internal links must point to built pages
   for (const m of html.matchAll(/href="(\/[^"#?]*)/g)) {
