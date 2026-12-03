@@ -111,7 +111,7 @@ Qué tienes que configurar en GTM:
 
 Sobre Europa: el sitio usa el modo **básico** (GTM no carga sin consentimiento). El modo **avanzado** cargaría GTM igual y mandaría a Google señales sin cookies para modelar conversiones, pero eso implica enviar datos antes de que la persona acepte: es una decisión legal, y por ahora no se hace.
 
-> Si agregas Clarity u otra herramienta que guarde cookies, avisa para actualizar la sección «Cookies» de la política de privacidad (`/privacidad#cookies`) y el texto del aviso, que hoy nombran solo a Google y Meta.
+> La política de privacidad (`/privacidad#cookies`) y el aviso de cookies nombran a Google Tag Manager, Google Analytics, Google Ads, el Píxel de Meta y Microsoft Clarity, y explican la atribución. Si agregas **otra** herramienta en GTM (Hotjar, TikTok, LinkedIn…), avisa antes de publicarla para sumarla a la política. Clarity tiene que quedar con el enmascarado por defecto («Balanced» o «Strict»), porque la política dice que oculta lo que se escribe en los formularios.
 
 ### Carga diferida
 

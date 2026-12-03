@@ -1,6 +1,6 @@
 ---
 title: Política de Privacidad
-updated: 19 de octubre de 2026
+updated: 3 de diciembre de 2026
 seo:
   title: "Política de privacidad de Valthor | MTS Group S.A.S."
   description: "Qué datos recopila Valthor, cómo los usa y protege, cómo cumple el Uso Limitado de las APIs de Google y qué derechos tienes sobre tu información personal."
@@ -36,7 +36,7 @@ El uso que Valthor hace de la información recibida de las APIs de Google se aju
 
 ## 5. Con quién compartimos datos
 
-Trabajamos con proveedores que actúan como encargados del tratamiento bajo nuestras instrucciones, únicamente para operar el servicio: alojamiento e infraestructura, mensajería, y sincronización de calendario y correo (Nylas). No vendemos tus datos.
+Trabajamos con proveedores que actúan como encargados del tratamiento bajo nuestras instrucciones, únicamente para operar el servicio: alojamiento e infraestructura, mensajería, y sincronización de calendario y correo (Nylas). En nuestro sitio web también usamos herramientas de medición y publicidad de Google, Meta y Microsoft (ver la sección 9). No vendemos tus datos.
 
 ## 6. Conservación y seguridad
 
@@ -52,6 +52,23 @@ Ante cualquier consulta sobre esta política o sobre el tratamiento de tus datos
 
 <h2 id="cookies">9. Cookies y medición del sitio web</h2>
 
-En [www.valthor.app](https://www.valthor.app) usamos herramientas de Google (Google Analytics y Google Ads) y de Meta (Píxel de Meta) que guardan cookies en tu navegador para medir las visitas, saber qué anuncios generan contactos y mejorar nuestras campañas. No las usamos para vender tus datos.
+En [www.valthor.app](https://www.valthor.app) usamos estas herramientas, que guardan cookies u otros datos en tu navegador:
 
-Si visitas el sitio desde Europa, solo activamos estas cookies si las aceptas en el aviso de cookies, y puedes cambiar tu decisión cuando quieras desde «Configurar cookies», al pie de la página. En cualquier caso, también puedes borrarlas o bloquearlas desde la configuración de tu navegador.
+- **Google Tag Manager:** carga y administra las demás herramientas de esta lista.
+- **Google Analytics y Google Ads (Google):** para medir las visitas, saber qué anuncios generan contactos y mostrar nuestros anuncios a quien ya visitó el sitio.
+- **Píxel de Meta (Meta):** para medir qué anuncios de Facebook e Instagram traen visitas y contactos, y mostrar nuestros anuncios a quien ya visitó el sitio.
+- **Microsoft Clarity (Microsoft):** para entender cómo se usa el sitio con mapas de calor y grabaciones de la navegación (clics, desplazamiento y movimientos del mouse). Clarity oculta lo que escribes en los formularios.
+
+### De dónde llegaste (atribución)
+
+Cuando llegas al sitio desde un anuncio, un correo o un enlace con datos de campaña, guardamos en tu navegador (almacenamiento local), durante 90 días:
+
+- los datos de campaña de la dirección (parámetros `utm_`),
+- el identificador del clic del anuncio de Google (`gclid`, `gbraid` o `wbraid`) o de Meta (`fbclid`),
+- el sitio desde el que llegaste y la primera página que visitaste.
+
+Usamos esa información para saber qué campaña trajo cada contacto. Viaja a Valthor solo cuando tú la envías: al tocar un botón de WhatsApp, que pasa por nuestro enlace en platform.valthor.app antes de abrir WhatsApp, o al enviar un formulario del sitio. Desde ese momento queda asociada a tu contacto. Cuando nos escribes, agendas una reunión o contratas, podemos informar a Google o a Meta, desde nuestros servidores, que ese contacto llegó por su anuncio: les enviamos el identificador del clic o de la conversación que ellos mismos generaron, y no tu nombre, tu correo ni tu teléfono.
+
+### Tu decisión
+
+Si visitas el sitio desde Europa, no activamos estas herramientas ni guardamos los datos de atribución hasta que los aceptes en el aviso de cookies. Puedes cambiar tu decisión cuando quieras desde «Configurar cookies», al pie de la página: si las rechazas, borramos de tu navegador los datos de atribución. En cualquier caso, también puedes borrar o bloquear las cookies y el almacenamiento del sitio desde la configuración de tu navegador. No usamos estas herramientas para vender tus datos.
