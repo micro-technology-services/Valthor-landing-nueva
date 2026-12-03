@@ -200,7 +200,7 @@ for (const file of files) {
   const hero = html.match(/<section class="(?:hero|page-hero)"[\s\S]*?<\/section>/)?.[0] ?? '';
   if (/calendar\.google\.com/.test(header + hero)) fail(page, 'booking link in header or hero');
   // The floating button points to wa.me or, with PUBLIC_WA_LINK_*, to the Valthor campaign link.
-  if (!/<a href="(https:\/\/wa\.me\/5491131381205|https:\/\/platform\.valthor\.app\/c\/[A-Z0-9]{6})" class="wa-fab"/.test(html)) {
+  if (!/<a href="(https:\/\/wa\.me\/5491164489282|https:\/\/platform\.valthor\.app\/c\/[A-Z0-9]{6})" class="wa-fab"/.test(html)) {
     fail(page, 'missing WhatsApp button');
   }
   // Legacy mode: the Google Ads tag. GTM mode (PUBLIC_GTM_ID): the container loader and no hardcoded tags.

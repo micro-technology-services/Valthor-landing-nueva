@@ -57,7 +57,7 @@ export const organization = {
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'sales',
-    url: 'https://wa.me/5491131381205',
+    url: 'https://wa.me/5491164489282',
     availableLanguage: ['es'],
   },
 };
