@@ -3,6 +3,7 @@
 // Hierarchy: demo (WhatsApp) = primary, trial = secondary, booking = tertiary
 // text link shown only in the final CTA section.
 import { getSite } from '../lib/content';
+import { whatsappHref } from '../lib/whatsapp';
 
 interface Props {
   kind: 'demo' | 'trial' | 'booking';
@@ -18,7 +19,8 @@ interface Props {
 const defaults = { demo: 'primary', trial: 'secondary', booking: 'link' } as const;
 const { kind, variant = defaults[kind], size = 'md', short = false, location, class: extra, label: labelOverride } = Astro.props;
 const { cta } = await getSite();
-const { href } = cta[kind];
+// The WhatsApp demo goes through the Valthor campaign link when one is set (src/lib/whatsapp.ts).
+const href = kind === 'demo' ? whatsappHref(location, cta.demo.href) : cta[kind].href;
 const label = labelOverride ?? (kind === 'trial' && short ? cta.trial.shortLabel : cta[kind].label);
 const track = { demo: 'whatsapp_click', trial: 'trial_start_click', booking: 'booking_click' }[kind];
 ---

@@ -1,14 +1,130 @@
 ---
-// Google Ads tag: copied verbatim from the previous site (AW-18428663865).
+// Two modes, picked at build time by PUBLIC_GTM_ID (docs/tracking.md):
+//
+// GTM mode (PUBLIC_GTM_ID=GTM-XXXXXXX): the site loads only the Google Tag
+// Manager container. GA4, Google Ads, Meta Pixel and Clarity are managed by
+// marketing inside GTM. The code sets the Consent Mode v2 defaults before GTM,
+// pushes cta_click / attribution_ready / consent_update / form_submit to the
+// dataLayer and never calls gtag() or fbq(). Business conversions (Lead,
+// Schedule, Purchase) are sent by Valthor server-side, never from here.
+//
+// Legacy mode (PUBLIC_GTM_ID empty): exactly the previous behaviour.
+// Google Ads tag copied verbatim from the previous site (AW-18428663865).
 // GA4 and Meta Pixel are added only when their IDs are set as environment
 // variables in Vercel (PUBLIC_GA4_ID, PUBLIC_META_PIXEL_ID). See .env.example.
-// All third-party scripts load lazily, on the first interaction or after 3 s.
+//
+// Both modes: third-party scripts load lazily, on the first interaction or
+// after 3 s (GTM mode: PUBLIC_GTM_LOAD=immediate loads it right away).
 // Visitors from Europe (by time zone) get no tracking until they accept the
 // cookie banner (CookieBanner.astro); everyone else is measured as before.
+// The campaign attribution script at the end runs in both modes.
+import { CAMPAIGN_LINK_PREFIX } from '../lib/whatsapp';
+
 const ga4Id = import.meta.env.PUBLIC_GA4_ID;
 const pixelId = import.meta.env.PUBLIC_META_PIXEL_ID;
+const rawGtmId = (import.meta.env.PUBLIC_GTM_ID ?? '').trim().toUpperCase();
+const gtmId = /^GTM-[A-Z0-9]+$/.test(rawGtmId) ? rawGtmId : '';
+if (rawGtmId && !gtmId) console.warn(`[analytics] PUBLIC_GTM_ID="${rawGtmId}" is not a GTM container ID (GTM-XXXXXXX). Legacy tags kept.`);
+const gtmLazy = (import.meta.env.PUBLIC_GTM_LOAD ?? '').trim().toLowerCase() !== 'immediate';
 ---
 
+{
+  gtmId && (
+    <>
+      <script is:inline>
+        // Consent Mode v2 defaults, BEFORE the GTM container. Same rule as the
+        // legacy mode: Europe (EEA, UK, Switzerland, by time zone) starts denied
+        // until the visitor accepts the banner, and the choice is kept in
+        // localStorage; everyone else starts granted.
+        (function () {
+          var tz = '';
+          try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+          var eu = /^Europe\//.test(tz) || /^Atlantic\/(Canary|Madeira|Azores|Reykjavik|Faroe)$/.test(tz);
+          var stored = null;
+          try { stored = localStorage.getItem('valthor_consent'); } catch (e) {}
+          var state = eu ? (stored === 'granted' || stored === 'denied' ? stored : 'pending') : 'granted';
+          window.__vConsent = { eu: eu, state: state };
+          window.__vGtm = true;
+          window.dataLayer = window.dataLayer || [];
+          function g() { dataLayer.push(arguments); }
+          function signals(v) {
+            return { ad_storage: v, analytics_storage: v, ad_user_data: v, ad_personalization: v, personalization_storage: v, functionality_storage: 'granted', security_storage: 'granted' };
+          }
+          var v = state === 'granted' ? 'granted' : 'denied';
+          g('consent', 'default', signals(v));
+          if (v === 'denied') g('set', 'ads_data_redaction', true);
+          dataLayer.push({ consent_region: eu ? 'eu' : 'other', consent_state: state });
+          // Called by the cookie banner with 'granted' or 'denied'.
+          window.__vConsentChoice = function (choice) {
+            g('consent', 'update', signals(choice));
+            g('set', 'ads_data_redaction', choice !== 'granted');
+            dataLayer.push({ event: 'consent_update', consent_state: choice, consent_region: eu ? 'eu' : 'other' });
+          };
+        })();
+      </script>
+      <script is:inline define:vars={{ gtmId, gtmLazy }}>
+        // GTM container. Lazy by default, like the legacy tags: on the first
+        // interaction or 3 s after load. Never before consent is granted. The
+        // consent defaults above are already queued, so GTM reads them first
+        // whenever it loads.
+        (function () {
+        var loaded = false;
+        var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+        function load() {
+          if (loaded || window.__vConsent.state !== 'granted') return;
+          loaded = true;
+          events.forEach(function (e) { removeEventListener(e, load, true); });
+          dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmId);
+          document.head.appendChild(s);
+        }
+        window.__vLoadTags = load; // called by the cookie banner on accept
+        if (!gtmLazy) {
+          load();
+        } else {
+          events.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true, once: true }); });
+          addEventListener('load', function () { setTimeout(load, 3000); });
+        }
+        })();
+      </script>
+      <script is:inline>
+        // CTA clicks: every tracked link carries data-track="trial_start_click" |
+        // "booking_click" | "whatsapp_click" and data-track-location. One
+        // dataLayer event, cta_click; GTM decides which tags it feeds. No gtag()
+        // or fbq() from here, and never a Pixel Lead/Purchase.
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[data-track]');
+          if (!a || window.__vConsent.state !== 'granted') return; // no consent: plain link
+          var data = {
+            event: 'cta_click',
+            cta_type: a.getAttribute('data-track'),
+            cta_location: a.getAttribute('data-track-location') || '',
+            link_url: a.href,
+          };
+          var plainClick = !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank');
+          if (!plainClick) {
+            dataLayer.push(data);
+            return;
+          }
+          // Hold the navigation until GTM has run the tags for this click, at
+          // most 1.2 s, so the hits are not lost when the page changes.
+          e.preventDefault();
+          var url = a.href, done = false;
+          var go = function () { if (!done) { done = true; window.location = url; } };
+          data.eventCallback = go;
+          data.eventTimeout = 1200;
+          dataLayer.push(data);
+          setTimeout(go, 1300); // still navigate if GTM is blocked or not loaded yet
+          window.addEventListener('pagehide', function () { done = true; }, { once: true });
+        });
+      </script>
+    </>
+  )
+}
+{!gtmId && (
+<>
 <script is:inline>
 // Consent: Europe (EEA, UK, Switzerland) is detected from the browser's time
 // zone. There, consent starts denied until the visitor accepts; the choice is
@@ -129,4 +245,95 @@ document.addEventListener('click', function (e) {
   setTimeout(go, 1200); // still navigate if the tag is blocked or slow
   window.addEventListener('pagehide', function () { done = true; }, { once: true });
 });
+</script>
+</>
+)}
+<script is:inline define:vars={{ gtm: Boolean(gtmId), linkPrefix: CAMPAIGN_LINK_PREFIX }}>
+// Campaign attribution (both modes). Reads utm_*, gclid, gbraid, wbraid and
+// fbclid from the URL, plus the external referrer and the landing path, and
+// keeps two touches in localStorage for 90 days:
+//   first_touch: the first visit, never overwritten until it expires.
+//   last_touch:  the latest visit that came with campaign parameters.
+// WhatsApp links to the Valthor redirect (/c/{code}) and the tutorial form get
+// utm_* + gclid/gbraid/wbraid of last_touch (first_touch when there is none):
+// Valthor keeps a Google click only together with its own click ID, and Google
+// Ads expects the click that brought the contact. Both touches go to the
+// dataLayer as attribution_ready (GTM mode).
+// Europe without consent: kept in memory for this page only, nothing stored.
+(function () {
+  var KEY = 'valthor_attribution';
+  var TTL = 90 * 24 * 60 * 60 * 1000;
+  var UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  var CLICK = ['gclid', 'gbraid', 'wbraid', 'fbclid'];
+  var FORWARD = UTM.concat(['gclid', 'gbraid', 'wbraid']);
+  var now = Date.now();
+  var consent = window.__vConsent || { state: 'granted' };
+
+  function clean(v) {
+    return v ? String(v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 255) : '';
+  }
+  var query = null;
+  try { query = new URLSearchParams(location.search); } catch (e) {}
+  var touch = { captured_at: new Date(now).toISOString(), landing_path: location.pathname, referrer: '' };
+  var hasCampaign = false;
+  UTM.concat(CLICK).forEach(function (k) {
+    var v = query ? clean(query.get(k)) : '';
+    if (v) { touch[k] = v; hasCampaign = true; }
+  });
+  try {
+    if (document.referrer && new URL(document.referrer).hostname !== location.hostname) {
+      var r = new URL(document.referrer);
+      touch.referrer = (r.origin + r.pathname).slice(0, 500); // no query: it can carry personal data
+    }
+  } catch (e) {}
+
+  function fresh(t) {
+    return t && typeof t === 'object' && now - Date.parse(t.captured_at) < TTL ? t : null;
+  }
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  var state = {
+    first_touch: fresh(saved && saved.first_touch) || touch,
+    last_touch: hasCampaign ? touch : fresh(saved && saved.last_touch),
+  };
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function forget() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+  if (consent.state === 'granted') persist();
+
+  // utm_* + gclid/gbraid/wbraid of the touch that goes to Valthor.
+  function fields() {
+    var t = state.last_touch || state.first_touch || {};
+    var out = {};
+    FORWARD.forEach(function (k) { if (t[k]) out[k] = t[k]; });
+    return out;
+  }
+  function decorate() {
+    var f = fields();
+    var links = document.querySelectorAll('a[href^="' + linkPrefix + '"]');
+    for (var i = 0; i < links.length; i++) {
+      try {
+        var u = new URL(links[i].href);
+        for (var k in f) if (!u.searchParams.has(k)) u.searchParams.set(k, f[k]);
+        links[i].href = u.href;
+      } catch (e) {}
+    }
+  }
+  var announced = false;
+  function announce() {
+    if (!gtm || announced || consent.state !== 'granted') return;
+    announced = true;
+    window.dataLayer = window.dataLayer || [];
+    dataLayer.push({ event: 'attribution_ready', first_touch: state.first_touch, last_touch: state.last_touch || null });
+  }
+  // The cookie banner calls persist() + announce() on accept and forget() on reject.
+  window.__vAttribution = { get: function () { return state; }, fields: fields, persist: persist, forget: forget, decorate: decorate, announce: announce };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorate);
+  else decorate();
+  announce();
+})();
 </script>

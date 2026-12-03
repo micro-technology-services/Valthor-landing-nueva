@@ -27,6 +27,14 @@ Owner guide in Spanish (edit, preview, publish): [`docs/GUIA.md`](docs/GUIA.md).
 
 ## Analytics
 
+Full guide for marketing (Spanish): [`docs/tracking.md`](docs/tracking.md).
+
+**GTM mode** (`PUBLIC_GTM_ID` set): the site loads only the Google Tag Manager container, after Consent Mode v2 defaults, and pushes `cta_click`, `attribution_ready`, `consent_update` and `form_submit` to the `dataLayer`. No hardcoded Google Ads/GA4/Pixel code and no `gtag()`/`fbq()` calls. Lead/Schedule/Purchase come only from Valthor server-side (CAPI, Google Ads offline upload). `PUBLIC_GTM_LOAD=immediate` skips the lazy load.
+
+**Attribution** (both modes): first and last campaign touch (utm_*, gclid, gbraid, wbraid, fbclid, referrer, landing path) are kept 90 days in `localStorage` (Europe: only with consent). WhatsApp CTAs go through the Valthor campaign link `https://platform.valthor.app/c/{code}` when `PUBLIC_WA_LINK_DEFAULT` (or `PUBLIC_WA_LINK_<LOCATION>`) is set, with the stored utm_* and Google click IDs appended (`src/lib/whatsapp.ts`); otherwise they stay on `wa.me`.
+
+The rest of this section describes **legacy mode** (`PUBLIC_GTM_ID` empty), unchanged:
+
 Google Ads `AW-18428663865` is always on. GA4 and Meta Pixel are added only when `PUBLIC_GA4_ID` / `PUBLIC_META_PIXEL_ID` are set (see `.env.example`). `PUBLIC_GSC_VERIFICATION` adds the Search Console meta tag; `PUBLIC_SAME_AS` (comma-separated URLs) fills `sameAs` for MTS Group, the Valthor brand and the Valthor SoftwareApplication. gtag.js and fbevents.js both load on the first interaction (or after 3 s).
 
 Visitors in a European time zone get an opt-in cookie banner (`src/components/CookieBanner.astro`): Google Consent Mode defaults to denied, gtag.js/fbevents.js are not loaded and CTA clicks are not tracked until they accept. Other visitors are unaffected.

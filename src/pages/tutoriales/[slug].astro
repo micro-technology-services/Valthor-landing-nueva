@@ -4,6 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Cta from '../../components/Cta.astro';
 import TutorialCard from '../../components/tutoriales/TutorialCard.astro';
 import { breadcrumbs } from '../../lib/schema';
+import { whatsappHref } from '../../lib/whatsapp';
 import {
   CATEGORIES,
   LEAD_WEBHOOK_URL,
@@ -53,7 +54,14 @@ const resourceName = (() => {
 })();
 const hasFicha = Boolean((d.specs && Object.keys(d.specs).length) || d.resourceUrl);
 
-const waHref = `https://wa.me/${VALTHOR_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, quiero la guía: ${d.title}`)}`;
+// The prefilled text names the guide. A Valthor campaign link sends its own
+// saved text instead, so the gate only uses one when it has its own code
+// (PUBLIC_WA_LINK_TUTORIAL_GATE), never the site-wide default.
+const waHref = whatsappHref(
+  'tutorial-gate',
+  `https://wa.me/${VALTHOR_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, quiero la guía: ${d.title}`)}`,
+  { useDefault: false },
+);
 const isoDate = d.date.toISOString().slice(0, 10);
 ---
 
@@ -451,6 +459,21 @@ const isoDate = d.date.toISOString().slice(0, 10);
       const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
       submit.disabled = true;
       status.textContent = 'Enviando…';
+      // Stored campaign attribution (utm_*, gclid, gbraid, wbraid), set by
+      // Analytics.astro. Valthor reads gclid and utm_campaign and keeps the rest
+      // in the raw submission. Without a campaign, utm_campaign stays "tutoriales".
+      const w = window as unknown as {
+        __vAttribution?: { fields: () => Record<string, string> };
+        __vGtm?: boolean;
+        dataLayer?: unknown[];
+        gtag?: (...args: unknown[]) => void;
+      };
+      let attribution: Record<string, string> = {};
+      try {
+        attribution = w.__vAttribution?.fields() ?? {};
+      } catch {
+        // Attribution is optional: the form still goes out without it.
+      }
       try {
         const res = await fetch(webhook, {
           method: 'POST',
@@ -461,6 +484,7 @@ const isoDate = d.date.toISOString().slice(0, 10);
           // Valthor never enrolls the contact in WhatsApp automations), the
           // guide requested and where it came from.
           body: JSON.stringify({
+            ...attribution,
             name,
             email,
             ...(phone ? { telefono: phone } : {}),
@@ -468,15 +492,24 @@ const isoDate = d.date.toISOString().slice(0, 10);
             tutorialSlug: slug,
             source: 'tutoriales',
             mensaje: `Pidió la guía: ${title}`,
-            utm_campaign: 'tutoriales',
+            utm_campaign: attribution.utm_campaign || 'tutoriales',
           }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         status.textContent = '';
         remember();
         unlock(true);
-        const w = window as unknown as { gtag?: (...args: unknown[]) => void };
-        w.gtag?.('event', 'generate_lead', { lead_source: 'tutoriales', tutorial_slug: slug });
+        if (w.__vGtm) {
+          // GTM mode: a web event only, and only with consent. The Lead itself
+          // is reported by Valthor server-side (CAPI / Google Ads), never from
+          // the browser.
+          const consent = (window as unknown as { __vConsent?: { state: string } }).__vConsent;
+          if (consent?.state === 'granted') {
+            w.dataLayer?.push({ event: 'form_submit', form_name: 'tutorial_guide', tutorial_slug: slug });
+          }
+        } else {
+          w.gtag?.('event', 'generate_lead', { lead_source: 'tutoriales', tutorial_slug: slug });
+        }
       } catch (err) {
         console.error('[tutoriales] No se pudo enviar el formulario', err);
         status.textContent = 'No pudimos registrar tus datos. Inténtalo de nuevo o usa el botón de WhatsApp.';
